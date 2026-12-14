@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mis Gastos" />
+  <title>Mis Gastos - Control Offline</title>
+
+  <style>
+    /* ==========================================================================
+       SISTEMA DE DISEÑO Y VARIABLES (100% AUTOCONTENIDO SIN DEPENDENCIAS)
+       ========================================================================== */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --primary-light: #d1fae5;
+      --danger: #ef4444;
+      --danger-light: #fee2e2;
+      --accent: #3b82f6;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.14);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-full: 9999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-app: #090d16;
+        --bg-card: #131b2e;
+        --bg-input: #1c263e;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --border-color: #26334d;
+        --primary: #10b981;
+        --primary-dark: #34d399;
+        --primary-light: rgba(16, 185, 129, 0.16);
+        --danger: #f87171;
+        --danger-light: rgba(239, 68, 68, 0.16);
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+        --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+        --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 96px;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       CONTENEDOR PRINCIPAL Y CABECERA
+       ========================================================================== */
+    .app-container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(241, 245, 249, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .header {
+        background: rgba(9, 13, 22, 0.85);
+      }
+    }
+
+    .header-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: bold;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    .dot-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--primary);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* ==========================================================================
+       TARJETA DE RESUMEN Y GRÁFICO DONUT NATIVO
+       ========================================================================== */
+    .summary-card {
+      background: linear-gradient(145deg, #0f172a, #1e293b);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-top: 16px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .period-pills {
+      display: flex;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px;
+      border-radius: var(--radius-full);
+      gap: 2px;
+    }
+
+    .period-btn {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .period-btn.active {
+      background: #10b981;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+    }
+
+    .total-label {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .total-amount {
+      font-size: 2.35rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 2px 0 14px;
+      color: #ffffff;
+    }
+
+    .chart-section {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .donut-wrapper {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .donut-count {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .donut-sub {
+      font-size: 0.65rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .chart-legend {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      gap: 8px;
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .legend-color {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .legend-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #e2e8f0;
+    }
+
+    .legend-val {
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       SECCIÓN DE FILTROS Y LISTA DE MOVIMIENTOS
+       ========================================================================== */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 22px 0 12px;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .filter-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-full);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip.active {
+      background: var(--text-main);
+      color: var(--bg-card);
+      border-color: var(--text-main);
+    }
+
+    .expense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .expense-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease;
+    }
+
+    .expense-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .cat-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .expense-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .expense-cat-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .expense-note {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .expense-date {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .expense-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .expense-amount {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text-main);
+    }
+
+    .expense-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      border: none;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .mini-btn.del {
+      color: var(--danger);
+      background: var(--danger-light);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-color);
+      color: var(--text-muted);
+    }
+
+    .empty-emoji {
+      font-size: 2.6rem;
+      margin-bottom: 8px;
+    }
+
+    /* ==========================================================================
+       BOTÓN FLOTANTE PRINCIPAL (FAB)
+       ========================================================================== */
+    .fab-container {
+      position: fixed;
+      bottom: 20px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 40;
+      padding: 0 16px;
+    }
+
+    .fab-btn {
+      pointer-events: auto;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-full);
+      padding: 16px 28px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .fab-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ==========================================================================
+       MODALES (AGREGAR GASTO, CREAR CATEGORÍA, RESPALDO / INSTALAR)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 640px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-sheet {
+      background: var(--bg-card);
+      width: 100%;
+      max-width: 520px;
+      border-radius: 24px 24px 0 0;
+      padding: 22px 20px 28px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.22s ease-out;
+    }
+
+    @media (min-width: 640px) {
+      .modal-sheet {
+        border-radius: 24px;
+      }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      background: var(--bg-input);
+      border: none;
+      color: var(--text-muted);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    .amount-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .currency-prefix {
+      position: absolute;
+      left: 16px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary);
+    }
+
+    .amount-field {
+      padding-left: 38px;
+      font-size: 1.65rem;
+      font-weight: 800;
+    }
+
+    /* Cuadrícula de selección de categoría */
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 420px) {
+      .category-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .cat-option {
+      background: var(--bg-input);
+      border: 2px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .cat-option.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .cat-option-icon {
+      font-size: 1.45rem;
+    }
+
+    .cat-option-name {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-main);
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cat-add-btn {
+      border: 2px dashed var(--border-color);
+      background: transparent;
+      color: var(--primary);
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 15px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 13px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Selector de emojis y colores para nueva categoría */
+    .emoji-picker, .color-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .emoji-choice {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 2px solid var(--border-color);
+      background: var(--bg-input);
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .emoji-choice.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .color-choice {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    .color-choice.selected {
+      border-color: var(--text-main);
+      transform: scale(1.1);
+    }
+
+    /* Guía de instalación y respaldo */
+    .info-box {
+      background: var(--bg-input);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+
+    .info-box h4 {
+      margin-bottom: 6px;
+      font-size: 0.95rem;
+      color: var(--primary-dark);
+    }
+
+    .info-box ol {
+      padding-left: 18px;
+      color: var(--text-muted);
+    }
+
+    .info-box li {
+      margin-bottom: 4px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    /* Notificación Toast (reemplaza alert) */
+    .toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: var(--radius-full);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABECERA STICKY -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">$</div>
+        <div>
+          <div class="brand-title">Mis Gastos</div>
+          <div class="offline-badge">
+            <span class="dot-pulse"></span>
+            <span id="connectionStatus">100% Local • Sin Internet</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="btnOpenCategories" title="Gestionar Categorías" aria-label="Categorías">🏷️</button>
+        <button class="icon-btn" id="btnOpenHelp" title="Instalar en celular y Respaldo" aria-label="Instalar y Respaldar">📲</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NOTIFICACIÓN FLOTANTE -->
+  <div id="toast" class="toast">Mensaje</div>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="app-container">
+
+    <!-- TARJETA DE RESUMEN Y GRÁFICO -->
+    <section class="summary-card">
+      <div class="summary-top">
+        <span class="total-label" id="periodLabel">Total este mes</span>
+        <div class="period-pills" id="periodFilters">
+          <button class="period-btn" data-period="today">Hoy</button>
+          <button class="period-btn" data-period="week">Semana</button>
+          <button class="period-btn active" data-period="month">Mes</button>
+          <button class="period-btn" data-period="all">Todo</button>
+        </div>
+      </div>
+
+      <div class="total-amount" id="totalAmountDisplay">$0.00</div>
+
+      <div class="chart-section">
+        <div class="donut-wrapper">
+          <svg id="donutSvg" width="112" height="112" viewBox="0 0 112 112"></svg>
+          <div class="donut-center">
+            <span class="donut-count" id="expenseCountDisplay">0</span>
+            <span class="donut-sub">gastos</span>
+          </div>
+        </div>
+        <div class="chart-legend" id="chartLegend">
+          <div style="color:#94a3b8; font-size:0.82rem;">Agrega tu primer gasto para ver el desglose visual.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTRO POR CATEGORÍA -->
+    <div class="section-header">
+      <h2 class="section-title">Historial de Gastos</h2>
+      <input type="month" id="monthPicker" class="form-input" style="width:auto; padding:6px 10px; font-size:0.82rem;" title="Filtrar por mes específico" />
+    </div>
+
+    <div class="filter-scroll" id="categoryFilterBar"></div>
+
+    <!-- LISTA DE GASTOS -->
+    <div class="expense-list" id="expenseList"></div>
+
+  </main>
+
+  <!-- BOTÓN FLOTANTE PARA NUEVO GASTO -->
+  <div class="fab-container">
+    <button class="fab-btn" id="btnOpenAddExpense">
+      <span style="font-size:1.3rem;">＋</span> Registrar Gasto
+    </button>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 1: AGREGAR / EDITAR GASTO
+       ========================================================================== -->
+  <div class="modal-backdrop" id="expenseModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title" id="expenseModalTitle">Nuevo Gasto</h3>
+        <button class="close-btn" data-close="expenseModal">✕</button>
+      </div>
+
+      <form id="expenseForm">
+        <input type="hidden" id="editingExpenseId" value="" />
+
+        <div class="form-group">
+          <label class="form-label" for="expenseAmount">Monto ($ USD)</label>
+          <div class="amount-input-wrap">
+            <span class="currency-prefix">$</span>
+            <input type="number" id="expenseAmount" class="form-input amount-field" step="0.01" min="0.01" placeholder="0.00" inputmode="decimal" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Selecciona el Tipo de Gasto</label>
+          <div class="category-grid" id="expenseCategoryGrid"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="expenseDate">Fecha</label>
+          <input type="date" id="expenseDate" class="form-input" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="expenseNote">Descripción o nota (opcional)</label>
+          <input type="text" id="expenseNote" class="form-input" placeholder="Ej: Almuerzo, pasaje, supermercado..." maxlength="60" />
+        </div>
+
+        <button type="submit" class="btn-primary" id="saveExpenseBtn">Guardar Gasto</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 2: CREAR CATEGORÍA PERSONALIZADA
+       ========================================================================== -->
+  <div class="modal-backdrop" id="categoryModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Nueva Categoría</h3>
+        <button class="close-btn" data-close="categoryModal">✕</button>
+      </div>
+
+      <form id="categoryForm">
+        <div class="form-group">
+          <label class="form-label" for="newCatName">Nombre de la categoría</label>
+          <input type="text" id="newCatName" class="form-input" placeholder="Ej: Mascotas, Gimnasio, Café..." maxlength="20" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Elige un ícono</label>
+          <div class="emoji-picker" id="emojiPicker"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Elige un color</label>
+          <div class="color-picker" id="colorPicker"></div>
+        </div>
+
+        <button type="submit" class="btn-primary">Crear Categoría</button>
+      </form>
+
+      <div style="margin-top:22px; border-top:1px solid var(--border-color); padding-top:16px;">
+        <label class="form-label">Tus categorías actuales</label>
+        <div id="manageCategoriesList" style="display:flex; flex-direction:column; gap:8px; max-height:180px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 3: INSTALAR EN CELULAR (OFFLINE) Y RESPALDO DE DATOS
+       ========================================================================== -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 class="modal-title">Usar sin Internet y Respaldo</h3>
+        <button class="close-btn" data-close="helpModal">✕</button>
+      </div>
+
+      <div class="info-box">
+        <h4>📱 Cómo instalar en tu celular (App Offline)</h4>
+        <ol>
+          <li><strong>Android (Chrome):</strong> Toca los 3 puntos (⋮) arriba a la derecha y selecciona <em>"Añadir a pantalla de inicio"</em> o <em>"Instalar aplicación"</em>.</li>
+          <li><strong>iPhone (Safari):</strong> Toca el botón Compartir (cuadro con flecha ↑) abajo y elige <em>"Añadir a pantalla de inicio"</em>.</li>
+          <li><strong>100% Privado:</strong> Cada persona que abra este enlace guarda sus gastos exclusivamente en su propio teléfono.</li>
+        </ol>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Descargar App Autocontenida (Archivo Único)</label>
+        <button type="button" class="btn-secondary" id="btnDownloadStandalone">
+          ⬇️ Descargar archivo .HTML para usar sin conexión
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Exportar o Restaurar tus Gastos</label>
+        <div class="btn-grid-2">
+          <button type="button" class="btn-secondary" id="btnExportCSV">📊 Exportar Excel (CSV)</button>
+          <button type="button" class="btn-secondary" id="btnExportJSON">💾 Respaldo JSON</button>
+        </div>
+        <label class="btn-secondary" style="cursor:pointer;">
+          📂 Importar respaldo JSON
+          <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. CONFIGURACIÓN INICIAL, CATEGORÍAS POR DEFECTO Y ESTADO LOCAL
+       ========================================================================== */
+    const STORAGE_KEYS = {
+      EXPENSES: 'mis_gastos_offline_v1_items',
+      CATEGORIES: 'mis_gastos_offline_v1_cats'
+    };
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat_food', name: 'Alimentación', icon: '🍔', color: '#f59e0b' },
+      { id: 'cat_transport', name: 'Transporte', icon: '🚌', color: '#3b82f6' },
+      { id: 'cat_home', name: 'Vivienda', icon: '🏠', color: '#8b5cf6' },
+      { id: 'cat_bills', name: 'Servicios', icon: '💡', color: '#06b6d4' },
+      { id: 'cat_health', name: 'Salud', icon: '💊', color: '#ef4444' },
+      { id: 'cat_fun', name: 'Ocio', icon: '🎬', color: '#ec4899' },
+      { id: 'cat_shop', name: 'Compras', icon: '🛍️', color: '#10b981' },
+      { id: 'cat_other', name: 'Otros', icon: '📦', color: '#64748b' }
+    ];
+
+    const AVAILABLE_EMOJIS = ['☕', '🐶', '🏋️', '📚', '✈️', '🎁', '💇', '👶', '🛠️', '🎮', '🍺', '💰', '🚗', '📱', '🌿', '🧾'];
+    const AVAILABLE_COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316', '#14b8a6', '#64748b'];
+
+    let state = {
+      expenses: [],
+      categories: [],
+      period: 'month',         // 'today' | 'week' | 'month' | 'all' | 'custom_month'
+      customMonth: '',         // YYYY-MM
+      selectedCategoryFilter: 'all',
+      formCategoryId: 'cat_food',
+      newCatEmoji: '☕',
+      newCatColor: '#10b981'
+    };
+
+    /* ==========================================================================
+       2. REGISTRO DE MANIFEST Y SERVICE WORKER DINÁMICO PARA FUNCIONAMIENTO OFFLINE
+       ========================================================================== */
+    function initPWAOfflineSupport() {
+      try {
+        // Generar Web App Manifest dinámico en memoria
+        const manifest = {
+          name: 'Mis Gastos - Control Offline',
+          short_name: 'Mis Gastos',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#10b981',
+          icons: [{
+            src: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%2310b981"/><text x="50" y="68" font-size="58" font-weight="bold" text-anchor="middle" fill="white">$</text></svg>',
+            sizes: '192x192',
+            type: 'image/svg+xml'
+          }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        // Registrar Service Worker embebido si el navegador y el protocolo (https/localhost) lo permiten
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'mis-gastos-offline-v1';
+            self.addEventListener('install', (e) => {
+              e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])));
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(
+                caches.match(e.request).then((cached) => cached || fetch(e.request).then((resp) => {
+                  const clone = resp.clone();
+                  caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+                  return resp;
+                }).catch(() => cached))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (err) {
+        // Fallback silencioso si corre desde file:// o iframe restringido
+      }
+
+      // Indicador visual de red
+      const updateNetStatus = () => {
+        const el = document.getElementById('connectionStatus');
+        el.textContent = navigator.onLine ? 'Local • Listo sin internet' : 'Modo Sin Internet Activo';
+      };
+      window.addEventListener('online', updateNetStatus);
+      window.addEventListener('offline', updateNetStatus);
+      updateNetStatus();
+    }
+
+    /* ==========================================================================
+       3. PERSISTENCIA EN LOCALSTORAGE Y UTILIDADES
+       ========================================================================== */
+    function loadData() {
+      try {
+        const savedCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
+        state.categories = savedCats ? JSON.parse(savedCats) : [...DEFAULT_CATEGORIES];
+        if (!savedCats) saveCategories();
+
+        const savedExpenses = localStorage.getItem(STORAGE_KEYS.EXPENSES);
+        state.expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
+      } catch (e) {
+        state.categories = [...DEFAULT_CATEGORIES];
+        state.expenses = [];
+      }
+    }
+
+    function saveExpenses() {
+      localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(state.expenses));
+    }
+
+    function saveCategories() {
+      localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    function formatCurrency(num) {
+      return '$' + Number(num || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatFriendlyDate(isoDate) {
+      const today = getTodayISO();
+      if (isoDate === today) return 'Hoy';
+      const [y, m, d] = isoDate.split('-');
+      const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+      return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    /* ==========================================================================
+       4. FILTRADO Y RENDERIZADO DE INTERFAZ Y GRÁFICO SVG NATIVO
+       ========================================================================== */
+    function getFilteredExpenses() {
+      const todayStr = getTodayISO();
+      const now = new Date();
+      const currentMonthPrefix = todayStr.slice(0, 7);
+
+      // Calcular inicio de semana (Lunes)
+      const dayOfWeek = now.getDay() === 0 ? 6 : now.getDay() - 1;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() - dayOfWeek);
+      const offset = monday.getTimezoneOffset() * 60000;
+      const mondayStr = new Date(monday - offset).toISOString().split('T')[0];
+
+      return state.expenses
+        .filter((item) => {
+          // Filtro temporal
+          if (state.period === 'today' && item.date !== todayStr) return false;
+          if (state.period === 'week' && item.date < mondayStr) return false;
+          if (state.period === 'month' && !item.date.startsWith(currentMonthPrefix)) return false;
+          if (state.period === 'custom_month' && state.customMonth && !item.date.startsWith(state.customMonth)) return false;
+
+          // Filtro por categoría
+          if (state.selectedCategoryFilter !== 'all' && item.categoryId !== state.selectedCategoryFilter) {
+            return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    }
+
+    function renderDonutChart(expensesForPeriod) {
+      const svg = document.getElementById('donutSvg');
+      const legend = document.getElementById('chartLegend');
+      svg.innerHTML = '';
+      legend.innerHTML = '';
+
+      const total = expensesForPeriod.reduce((sum, e) => sum + Number(e.amount), 0);
+      document.getElementById('totalAmountDisplay').textContent = formatCurrency(total);
+      document.getElementById('expenseCountDisplay').textContent = expensesForPeriod.length;
+
+      const cx = 56, cy = 56, r = 42, strokeWidth = 14;
+      const circumference = 2 * Math.PI * r;
+
+      if (total <= 0) {
+        const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        bgCircle.setAttribute('cx', cx);
+        bgCircle.setAttribute('cy', cy);
+        bgCircle.setAttribute('r', r);
+        bgCircle.setAttribute('fill', 'none');
+        bgCircle.setAttribute('stroke', 'rgba(255,255,255,0.12)');
+        bgCircle.setAttribute('stroke-width', strokeWidth);
+        svg.appendChild(bgCircle);
+
+        legend.innerHTML = '<div style="color:#94a3b8; font-size:0.82rem;">Sin gastos registrados en este período.</div>';
+        return;
+      }
+
+      // Agrupar montos por categoría
+      const totalsByCat = {};
+      expensesForPeriod.forEach((exp) => {
+        totalsByCat[exp.categoryId] = (totalsByCat[exp.categoryId] || 0) + Number(exp.amount);
+      });
+
+      const sortedGroups = Object.entries(totalsByCat)
+        .map(([catId, amount]) => {
+          const cat = state.categories.find((c) => c.id === catId) || { name: 'Otros', icon: '📦', color: '#64748b' };
+          return { ...cat, amount, pct: (amount / total) * 100 };
+        })
+        .sort((a, b) => b.amount - a.amount);
+
+      let cumulativeOffset = 0;
+
+      sortedGroups.forEach((group) => {
+        const segmentLength = (group.amount / total) * circumference;
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', cx);
+        circle.setAttribute('cy', cy);
+        circle.setAttribute('r', r);
+        circle.setAttribute('fill', 'none');
+        circle.setAttribute('stroke', group.color);
+        circle.setAttribute('stroke-width', strokeWidth);
+        circle.setAttribute('stroke-dasharray', `${Math.max(segmentLength - 2, 1)} ${circumference}`);
+        circle.setAttribute('stroke-dashoffset', -cumulativeOffset);
+        circle.setAttribute('transform', `rotate(-90 ${cx} ${cy})`);
+        svg.appendChild(circle);
+
+        cumulativeOffset += segmentLength;
+
+        // Elemento en leyenda
+        const row = document.createElement('div');
+        row.className = 'legend-item';
+        row.innerHTML = `
+          <div class="legend-left">
+            <span class="legend-color" style="background:${group.color}"></span>
+            <span class="legend-name">${group.icon} ${escapeHTML(group.name)} (${Math.round(group.pct)}%)</span>
+          </div>
+          <span class="legend-val">${formatCurrency(group.amount)}</span>
+        `;
+        legend.appendChild(row);
+      });
+    }
+
+    function renderCategoryFilters() {
+      const bar = document.getElementById('categoryFilterBar');
+      bar.innerHTML = '';
+
+      const allChip = document.createElement('button');
+      allChip.className = `filter-chip ${state.selectedCategoryFilter === 'all' ? 'active' : ''}`;
+      allChip.textContent = 'Todos';
+      allChip.onclick = () => {
+        state.selectedCategoryFilter = 'all';
+        renderAll();
+      };
+      bar.appendChild(allChip);
+
+      state.categories.forEach((cat) => {
+        const chip = document.createElement('button');
+        chip.className = `filter-chip ${state.selectedCategoryFilter === cat.id ? 'active' : ''}`;
+        chip.innerHTML = `<span>${cat.icon}</span><span>${escapeHTML(cat.name)}</span>`;
+        chip.onclick = () => {
+          state.selectedCategoryFilter = cat.id;
+          renderAll();
+        };
+        bar.appendChild(chip);
+      });
+    }
+
+    function renderExpenseList(filtered) {
+      const list = document.getElementById('expenseList');
+      list.innerHTML = '';
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-emoji">🧾</div>
+            <div style="font-weight:700; color:var(--text-main); margin-bottom:4px;">No hay gastos aquí todavía</div>
+            <div style="font-size:0.85rem;">Toca el botón verde <strong>"Registrar Gasto"</strong> abajo para empezar.</div>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const cat = state.categories.find((c) => c.id === item.categoryId) || {
+          name: 'Otros',
+          icon: '📦',
+          color: '#64748b'
+        };
+
+        const card = document.createElement('div');
+        card.className = 'expense-card';
+        card.innerHTML = `
+          <div class="expense-left">
+            <div class="cat-avatar" style="background:${cat.color}22; color:${cat.color}">
+              ${cat.icon}
+            </div>
+            <div class="expense-info">
+              <div class="expense-cat-name">${escapeHTML(cat.name)}</div>
+              ${item.note ? `<div class="expense-note">${escapeHTML(item.note)}</div>` : ''}
+              <div class="expense-date">📅 ${formatFriendlyDate(item.date)}</div>
+            </div>
+          </div>
+          <div class="expense-right">
+            <div class="expense-amount">-${formatCurrency(item.amount)}</div>
+            <div class="expense-actions">
+              <button class="mini-btn" data-edit="${item.id}" title="Editar">✏️</button>
+              <button class="mini-btn del" data-del="${item.id}" title="Eliminar">🗑️</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+
+      // Eventos de edición y eliminación
+      list.querySelectorAll('[data-edit]').forEach((btn) => {
+        btn.onclick = () => openEditExpenseModal(btn.getAttribute('data-edit'));
+      });
+      list.querySelectorAll('[data-del]').forEach((btn) => {
+        btn.onclick = () => deleteExpense(btn.getAttribute('data-del'));
+      });
+    }
+
+    function renderAll() {
+      // Actualizar etiqueta del período
+      const labels = {
+        today: 'Total gastado hoy',
+        week: 'Total de esta semana',
+        month: 'Total este mes',
+        all: 'Total histórico acumulado',
+        custom_month: `Total en ${state.customMonth}`
+      };
+      document.getElementById('periodLabel').textContent = labels[state.period] || 'Total gastado';
+
+      renderCategoryFilters();
+      const filtered = getFilteredExpenses();
+      renderDonutChart(filtered);
+      renderExpenseList(filtered);
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ==========================================================================
+       5. GESTIÓN DE GASTOS (CREAR, EDITAR, ELIMINAR)
+       ========================================================================== */
+    function renderCategoryGridInForm() {
+      const grid = document.getElementById('expenseCategoryGrid');
+      grid.innerHTML = '';
+
+      state.categories.forEach((cat) => {
+        const div = document.createElement('div');
+        div.className = `cat-option ${state.formCategoryId === cat.id ? 'selected' : ''}`;
+        div.innerHTML = `
+          <span class="cat-option-icon">${cat.icon}</span>
+          <span class="cat-option-name">${escapeHTML(cat.name)}</span>
+        `;
+        div.onclick = () => {
+          state.formCategoryId = cat.id;
+          renderCategoryGridInForm();
+        };
+        grid.appendChild(div);
+      });
+
+      // Botón rápido para agregar nueva categoría desde el mismo formulario
+      const addDiv = document.createElement('div');
+      addDiv.className = 'cat-option cat-add-btn';
+      addDiv.innerHTML = `
+        <span class="cat-option-icon">➕</span>
+        <span class="cat-option-name">Nueva</span>
+      `;
+      addDiv.onclick = () => openCategoryModal();
+      grid.appendChild(addDiv);
+    }
+
+    function openNewExpenseModal() {
+      document.getElementById('expenseModalTitle').textContent = 'Nuevo Gasto';
+      document.getElementById('saveExpenseBtn').textContent = 'Guardar Gasto';
+      document.getElementById('editingExpenseId').value = '';
+      document.getElementById('expenseAmount').value = '';
+      document.getElementById('expenseDate').value = getTodayISO();
+      document.getElementById('expenseNote').value = '';
+      if (!state.categories.some((c) => c.id === state.formCategoryId)) {
+        state.formCategoryId = state.categories[0]?.id || 'cat_food';
+      }
+      renderCategoryGridInForm();
+      openModal('expenseModal');
+      setTimeout(() => document.getElementById('expenseAmount').focus(), 120);
+    }
+
+    function openEditExpenseModal(id) {
+      const item = state.expenses.find((e) => e.id === id);
+      if (!item) return;
+
+      document.getElementById('expenseModalTitle').textContent = 'Editar Gasto';
+      document.getElementById('saveExpenseBtn').textContent = 'Actualizar Gasto';
+      document.getElementById('editingExpenseId').value = item.id;
+      document.getElementById('expenseAmount').value = item.amount;
+      document.getElementById('expenseDate').value = item.date;
+      document.getElementById('expenseNote').value = item.note || '';
+      state.formCategoryId = item.categoryId;
+      renderCategoryGridInForm();
+      openModal('expenseModal');
+    }
+
+    function handleExpenseSubmit(e) {
+      e.preventDefault();
+      const amount = parseFloat(document.getElementById('expenseAmount').value);
+      const date = document.getElementById('expenseDate').value;
+      const note = document.getElementById('expenseNote').value.trim();
+      const editingId = document.getElementById('editingExpenseId').value;
+
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Ingresa un monto válido mayor a 0');
+        return;
+      }
+
+      if (editingId) {
+        const idx = state.expenses.findIndex((x) => x.id === editingId);
+        if (idx !== -1) {
+          state.expenses[idx] = {
+            ...state.expenses[idx],
+            amount: Math.round(amount * 100) / 100,
+            date,
+            categoryId: state.formCategoryId,
+            note
+          };
+          showToast('Gasto actualizado ✓');
+        }
+      } else {
+        state.expenses.push({
+          id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          amount: Math.round(amount * 100) / 100,
+          date,
+          categoryId: state.formCategoryId,
+          note,
+          createdAt: Date.now()
+        });
+        showToast('Gasto guardado localmente ✓');
+      }
+
+      saveExpenses();
+      closeModal('expenseModal');
+      renderAll();
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter((e) => e.id !== id);
+      saveExpenses();
+      renderAll();
+      showToast('Gasto eliminado');
+    }
+
+    /* ==========================================================================
+       6. CATEGORÍAS PERSONALIZADAS
+       ========================================================================== */
+    function openCategoryModal() {
+      renderEmojiAndColorPickers();
+      renderManageCategoriesList();
+      openModal('categoryModal');
+    }
+
+    function renderEmojiAndColorPickers() {
+      const emojiContainer = document.getElementById('emojiPicker');
+      emojiContainer.innerHTML = '';
+      AVAILABLE_EMOJIS.forEach((em) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `emoji-choice ${state.newCatEmoji === em ? 'selected' : ''}`;
+        btn.textContent = em;
+        btn.onclick = () => {
+          state.newCatEmoji = em;
+          renderEmojiAndColorPickers();
+        };
+        emojiContainer.appendChild(btn);
+      });
+
+      const colorContainer = document.getElementById('colorPicker');
+      colorContainer.innerHTML = '';
+      AVAILABLE_COLORS.forEach((col) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `color-choice ${state.newCatColor === col ? 'selected' : ''}`;
+        btn.style.backgroundColor = col;
+        btn.onclick = () => {
+          state.newCatColor = col;
+          renderEmojiAndColorPickers();
+        };
+        colorContainer.appendChild(btn);
+      });
+    }
+
+    function renderManageCategoriesList() {
+      const list = document.getElementById('manageCategoriesList');
+      list.innerHTML = '';
+      state.categories.forEach((cat) => {
+        const isDefault = DEFAULT_CATEGORIES.some((d) => d.id === cat.id);
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:var(--bg-input); border-radius:10px;';
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${cat.color};"></span>
+            <span>${cat.icon} <strong>${escapeHTML(cat.name)}</strong></span>
+          </div>
+          ${!isDefault ? `<button type="button" class="mini-btn del" data-del-cat="${cat.id}">Eliminar</button>` : '<span style="font-size:0.75rem; color:var(--text-muted);">Base</span>'}
+        `;
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll('[data-del-cat]').forEach((btn) => {
+        btn.onclick = () => {
+          const id = btn.getAttribute('data-del-cat');
+          state.categories = state.categories.filter((c) => c.id !== id);
+          if (state.formCategoryId === id) state.formCategoryId = state.categories[0].id;
+          if (state.selectedCategoryFilter === id) state.selectedCategoryFilter = 'all';
+          saveCategories();
+          renderManageCategoriesList();
+          renderCategoryGridInForm();
+          renderAll();
+          showToast('Categoría eliminada');
+        };
+      });
+    }
+
+    function handleCreateCategory(e) {
+      e.preventDefault();
+      const name = document.getElementById('newCatName').value.trim();
+      if (!name) return;
+
+      const newCat = {
+        id: 'cat_custom_' + Date.now(),
+        name,
+        icon: state.newCatEmoji,
+        color: state.newCatColor
+      };
+
+      state.categories.push(newCat);
+      state.formCategoryId = newCat.id;
+      saveCategories();
+
+      document.getElementById('newCatName').value = '';
+      renderManageCategoriesList();
+      renderCategoryGridInForm();
+      renderAll();
+      closeModal('categoryModal');
+      showToast(`Categoría "${name}" creada ✓`);
+    }
+
+    /* ==========================================================================
+       7. EXPORTACIÓN CSV / JSON, IMPORTACIÓN Y DESCARGA OFFLINE AUTOCONTENIDA
+       ========================================================================== */
+    function exportToCSV() {
+      if (state.expenses.length === 0) {
+        showToast('No hay gastos para exportar');
+        return;
+      }
+      const headers = ['Fecha', 'Categoria', 'Monto', 'Descripcion'];
+      const rows = state.expenses.map((e) => {
+        const cat = state.categories.find((c) => c.id === e.categoryId)?.name || 'Otros';
+        const cleanNote = (e.note || '').replace(/"/g, '""');
+        return `${e.date},"${cat}",${e.amount},"${cleanNote}"`;
+      });
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      triggerDownload(csvContent, `mis-gastos-${getTodayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Archivo Excel (CSV) descargado');
+    }
+
+    function exportToJSON() {
+      const backup = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        categories: state.categories,
+        expenses: state.expenses
+      };
+      triggerDownload(JSON.stringify(backup, null, 2), `respaldo-gastos-${getTodayISO()}.json`, 'application/json');
+      showToast('Respaldo JSON guardado');
+    }
+
+    function importFromJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.expenses)) {
+            state.expenses = parsed.expenses;
+            if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+              state.categories = parsed.categories;
+              saveCategories();
+            }
+            saveExpenses();
+            renderAll();
+            closeModal('helpModal');
+            showToast('¡Datos restaurados con éxito!');
+          } else {
+            showToast('Formato de archivo no válido');
+          }
+        } catch (err) {
+          showToast('Error al leer el archivo JSON');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function downloadStandaloneHTML() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      triggerDownload(htmlContent, 'Control-Gastos-Offline.html', 'text/html;charset=utf-8;');
+      showToast('App HTML descargada. Ábrela sin internet.');
+    }
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    /* ==========================================================================
+       8. CONTROL DE MODALES Y EVENTOS
+       ========================================================================== */
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initPWAOfflineSupport();
+      loadData();
+
+      // Inicializar selector de mes actual
+      const monthPicker = document.getElementById('monthPicker');
+      monthPicker.value = getTodayISO().slice(0, 7);
+
+      // Botones de período
+      document.querySelectorAll('#periodFilters .period-btn').forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll('#periodFilters .period-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.period = btn.getAttribute('data-period');
+          renderAll();
+        };
+      });
+
+      monthPicker.onchange = () => {
+        if (monthPicker.value) {
+          document.querySelectorAll('#periodFilters .period-btn').forEach((b) => b.classList.remove('active'));
+          state.period = 'custom_month';
+          state.customMonth = monthPicker.value;
+          renderAll();
+        }
+      };
+
+      // Botones principales
+      document.getElementById('btnOpenAddExpense').onclick = openNewExpenseModal;
+      document.getElementById('btnOpenCategories').onclick = openCategoryModal;
+      document.getElementById('btnOpenHelp').onclick = () => openModal('helpModal');
+
+      // Cerrar modales
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.onclick = () => closeModal(btn.getAttribute('data-close'));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+        backdrop.onclick = (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        };
+      });
+
+      // Formularios y acciones de exportación
+      document.getElementById('expenseForm').onsubmit = handleExpenseSubmit;
+      document.getElementById('categoryForm').onsubmit = handleCreateCategory;
+      document.getElementById('btnExportCSV').onclick = exportToCSV;
+      document.getElementById('btnExportJSON').onclick = exportToJSON;
+      document.getElementById('importJsonInput').onchange = importFromJSON;
+      document.getElementById('btnDownloadStandalone').onclick = downloadStandaloneHTML;
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
